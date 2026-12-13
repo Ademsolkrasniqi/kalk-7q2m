@@ -1,0 +1,314 @@
+<!DOCTYPE html>
+<html lang="sq">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#1f3864">
+<title>Kalkulimi i fabrikimit – PEC Tetris</title>
+<style>
+  :root { --blue:#1f3864; --line:#d9dee8; --yel:#fff6c2; --green:#e3f1dc; --red:#b42318; --grey:#6b7280; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 15px/1.45 "Segoe UI", Arial, sans-serif; color: #1c2430; background: #f4f6fa; }
+  header { background: var(--blue); color: #fff; padding: 14px 20px; display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between; }
+  header h1 { margin: 0; font-size: 19px; }
+  header .btns { display: flex; flex-wrap: wrap; gap: 6px; }
+  button { font: inherit; border: 1px solid #c3cad8; background: #fff; color: #1c2430; border-radius: 6px; padding: 6px 12px; cursor: pointer; }
+  header button { border-color: #5a6e96; }
+  button:hover { background: #eef2f8; }
+  main { max-width: 1180px; margin: 0 auto; padding: 16px; display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  @media (max-width: 900px) { main { grid-template-columns: 1fr; } }
+  section { background: #fff; border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; overflow-x: auto; }
+  h2 { margin: 0 0 10px; font-size: 16px; color: var(--blue); }
+  h3 { margin: 14px 0 6px; font-size: 13px; text-transform: uppercase; letter-spacing: .04em; color: var(--grey); }
+  table { width: 100%; border-collapse: collapse; }
+  td { padding: 4px 4px; border-bottom: 1px solid #eef0f4; vertical-align: middle; }
+  td.v { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+  td.u { color: var(--grey); width: 70px; white-space: nowrap; }
+  td.s { width: 26px; text-align: center; }
+  input[type=number], input[type=text] { font: inherit; padding: 4px 6px; border: 1px solid #c9b950; background: var(--yel); border-radius: 4px; }
+  input[type=number] { width: 110px; text-align: right; }
+  input.name { width: 100%; }
+  .tag { font-size: 11px; font-weight: 700; }
+  .tag.a { color: var(--red); } .tag.d { color: #1f4e79; }
+  .big td { font-size: 17px; font-weight: 700; }
+  tr.hl td { background: var(--green); }
+  tr.tot td { font-weight: 700; border-top: 2px solid #9aa4b5; }
+  tr.cost td { background: #fdeee6; font-weight: 700; }
+  .warn { color: var(--red); font-weight: 600; font-size: 13px; margin-top: 10px; }
+  .note { color: var(--grey); font-size: 12.5px; }
+  .del { border: none; background: none; color: var(--red); font-size: 16px; padding: 0 4px; }
+  .saved { font-size: 12px; color: #cfe0ff; }
+  .full { grid-column: 1 / -1; }
+  #pos td, #pos th { font-size: 13px; }
+  #pos th { text-align: left; color: var(--grey); font-weight: 600; padding: 4px; border-bottom: 1px solid var(--line); }
+  #bar { display: none; }
+  @media (max-width: 700px) {
+    body { font-size: 15px; padding-bottom: 64px; }
+    header { padding: 10px 12px; }
+    header h1 { font-size: 17px; }
+    header .btns { display: grid; grid-template-columns: 1fr 1fr; width: 100%; }
+    header button { padding: 10px 6px; font-size: 14px; }
+    main { padding: 10px; gap: 10px; }
+    #outcol { order: -1; }                       /* results first on a phone */
+    section { padding: 12px 10px; }
+    input[type=number], input[type=text] { font-size: 16px; padding: 8px 6px; }  /* 16 px = no auto-zoom on iPhone */
+    input[type=number] { width: 104px; }
+    td { padding: 6px 2px; }
+    td.u { width: 54px; font-size: 13px; }
+    .tag { display: none; }
+    .del { font-size: 22px; padding: 0 6px; }
+    #bAdd { width: 100%; padding: 12px; font-size: 16px; }
+    #pos th:nth-child(4), #pos td:nth-child(4), #pos th:nth-child(5), #pos td:nth-child(5) { display: none; }
+    #bar { display: flex; position: fixed; left: 0; right: 0; bottom: 0; z-index: 10; justify-content: space-between; align-items: center;
+           padding: 10px 14px; background: var(--blue); color: #fff; font-weight: 700; box-shadow: 0 -2px 8px rgba(0,0,0,.2); }
+    #bar small { font-weight: 400; color: #cfe0ff; display: block; font-size: 12px; }
+  }
+  @media print {
+    #bar { display: none !important; }
+    header .btns, .noprint, .del { display: none !important; }
+    body { background: #fff; } main { display: block; padding: 0; } section { border: none; padding: 6px 0; break-inside: avoid; }
+    input { border: none !important; background: none !important; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <h1>Kalkulimi i fabrikimit – PEC Tetris</h1>
+    <div class="saved" id="saved">Ruhet automatikisht në këtë shfletues</div>
+  </div>
+  <div class="btns">
+    <button id="bSave" title="Ruaj numrat si skedar për t'i dërguar">💾 Ruaj skedarin</button>
+    <button id="bOpen" title="Hap numrat nga një skedar i ruajtur">📂 Hap skedarin</button>
+    <button id="bPrint">🖨 Printo</button>
+    <button id="bReset" title="Kthe të gjithë numrat si në fillim">↺ Fillo nga e para</button>
+    <input type="file" id="file" accept=".json,application/json" hidden>
+  </div>
+</header>
+
+<main>
+  <section>
+    <h2>Hyrjet – numrat tuaj (qelizat e verdha)</h2>
+    <div id="inputs"></div>
+    <p class="note">Burimi: <span class="tag d">MARRËVESHJE</span> = si oferta Eurometal 211-26 · <span class="tag d">JU</span> = numri juaj · <span class="tag a">SUPOZIM</span> = hamendje, zëvendësojeni me numrin real.</p>
+  </section>
+
+  <div id="outcol">
+    <section>
+      <h2>Rezultati</h2>
+      <table id="res"></table>
+      <div class="warn">KUJDES: fitimi tregohet ME TVSH. TVSH e marrë nga Sol Steel minus TVSH e importit i paguhet shtetit – kjo nuk është zbritur këtu.</div>
+    </section>
+    <section style="margin-top:16px">
+      <h2>Kostot</h2>
+      <table id="costs"></table>
+      <div class="noprint" style="margin-top:10px"><button id="bAdd">+ Shto kosto</button></div>
+    </section>
+  </div>
+
+  <section class="full">
+    <h2>Pozicionet (sasitë nga LV)</h2>
+    <table id="pos"></table>
+    <p class="note">Pjesa trau / llamarinë e IFB nga tabelat e çelikut (kg/m). 6.1.6 Z nga 3 llamarina. 6.1.13: 85 % HEB 260 / 15 % pllakë (supozim). Kunjat blihen +3 % rezervë.</p>
+  </section>
+</main>
+<div id="bar"><div>FITIMI (me TVSH)<small id="barNet"></small></div><div id="barProfit"></div></div>
+
+<script>
+/* ---------- DATA (LV quantities; shares from steel tables) ---------- */
+const POS = [
+  // pos, description, qty, unit, price key, share beam, plate, angle, rhs
+  ["6.1.1", "Tra IFB ½ HEB 400 + pllakë 500×25", 160444.30, "kg", "price_kg", 0.4418, 0.5582, 0, 0],
+  ["6.1.2", "Tra IFB ½ HEM 400 + pllakë 500×25", 80117.48, "kg", "price_kg", 0.5658, 0.4342, 0, 0],
+  ["6.1.3", "Tra IFB ½ HEM 450 + pllakë 500×25", 4223.52, "kg", "price_kg", 0.5730, 0.4270, 0, 0],
+  ["6.1.4", "Tra IFB ½ HEB 500 + pllakë 500×25", 4069.79, "kg", "price_kg", 0.4883, 0.5117, 0, 0],
+  ["6.1.5", "Këndore L 250×250×20", 28660.20, "kg", "price_kg", 0, 0, 1, 0],
+  ["6.1.6", "Profil Z 250/250/20 (nga llamarina)", 30181.20, "kg", "price_kg", 0, 1, 0, 0],
+  ["6.1.7", "Kunja me kokë Ø19×120", 8422.99, "copë", "price_stud", null, null, null, null],
+  ["6.1.8", "Tub RHS 300×200×12.5", 8542.11, "kg", "price_kg", 0, 0, 0, 1],
+  ["6.1.9", "Tra HEB 200", 1020.60, "kg", "price_kg", 1, 0, 0, 0],
+  ["6.1.10", "Tra HEM 200", 4095.80, "kg", "price_kg", 1, 0, 0, 0],
+  ["6.1.11", "Tra HEB 400", 8037.45, "kg", "price_kg", 1, 0, 0, 0],
+  ["6.1.12", "Tra HEM 1000", 11993.00, "kg", "price_kg", 1, 0, 0, 0],
+  ["6.1.13", "Konzola të çatisë (pa zinkim)", 923.00, "kg", "price_cons", 0.85, 0.15, 0, 0],
+];
+const INPUTS = [  // key, label, default, unit, source; unit "%" = entered as percent
+  ["Të ardhurat (Sol Steel paguan)"],
+  ["price_kg", "Çmimi për kg çelik", 1.80, "€/kg", "MARRËVESHJE"],
+  ["price_cons", "Çmimi për konzolat 6.1.13", 2.30, "€/kg", "MARRËVESHJE"],
+  ["price_stud", "Çmimi për kunj 6.1.7", 3.00, "€/copë", "MARRËVESHJE"],
+  ["vat", "TVSH", 18, "%", "SUPOZIM"],
+  ["Çeliku (neto, pa TVSH, në punëtori, me certifikatë 3.1)"],
+  ["p_sec", "Profile HEB / HEM S355", 950, "€/t", "SUPOZIM"],
+  ["p_plate", "Llamarina 20–25 mm", 900, "€/t", "SUPOZIM"],
+  ["p_ang", "Këndore L 250×250×20", 1000, "€/t", "SUPOZIM"],
+  ["p_rhs", "Tub RHS 300×200×12.5", 1200, "€/t", "SUPOZIM"],
+  ["waste_sec", "Humbja te profilet / këndoret / tubat", 8, "%", "SUPOZIM"],
+  ["waste_plate", "Humbja te llamarinat", 10, "%", "SUPOZIM"],
+  ["scrap", "Vlera e mbetjeve (skrap)", 250, "€/t", "SUPOZIM"],
+  ["stud_buy", "Kunj Ø19×125 me unazë qeramike (neto)", 0.45, "€/copë", "SUPOZIM"],
+  ["Shuma fikse për gjithë projektin"],
+  ["laser", "Prerja me lazer", 8000, "€", "SUPOZIM"],
+  ["paint", "Pastrimi me rërë SA 2½ + bojë bazë 80 µm", 40000, "€", "SUPOZIM"],
+  ["ops", "Operacione: tel, gaz, disqe, materiale të vogla", 4000, "€", "JU"],
+  ["cert", "Certifikimi: EN 1090-1, WPQR, saldatorët, NDT", 26900, "€", "SUPOZIM"],
+  ["Puna"],
+  ["w_n", "Numri i punëtorëve", 6, "punëtorë", "SUPOZIM"],
+  ["w_days", "Ditë pune", 90, "ditë", "SUPOZIM"],
+  ["w_rate", "Çmimi për ditë për punëtor", 50, "€/ditë", "SUPOZIM"],
+  ["Pajisjet e projektit"],
+  ["jig", "Jigu (jigat)", 6000, "€", "SUPOZIM"],
+  ["carr", "Karrocat + shinat + kontrolli", 4000, "€", "SUPOZIM"],
+  ["Rreziku dhe paraja"],
+  ["risk", "Rezerva për rrezik", 5, "%", "SUPOZIM"],
+  ["interest", "Kostoja e parasë (në vit)", 8, "%", "SUPOZIM"],
+  ["tie", "Muaj që paraja është e bllokuar", 3, "muaj", "SUPOZIM"],
+];
+const PAIR = ["laser", "paint"];   // total € <-> €/kg on net steel kg
+const NETKG = POS.filter(p => p[3] === "kg").reduce((s, p) => s + p[2], 0);
+const DEFAULTS = Object.fromEntries(INPUTS.filter(r => r.length > 1).map(r => [r[0], r[2]]));
+
+/* ---------- CALCULATION (pure; tested) ---------- */
+function calc(v, extras) {
+  const pc = k => v[k] / 100;
+  let net = 0, netKg = 0, buyKg = 0, steel = 0, studQty = 0;
+  const rows = POS.map(([pos, d, q, u, pk, g, h, i, j]) => {
+    const inc = q * v[pk];
+    net += inc;
+    let bk = null, sc = null;
+    if (u === "kg") {
+      netKg += q;
+      bk = q * ((g + i + j) * (1 + pc("waste_sec")) + h * (1 + pc("waste_plate")));
+      sc = q * (g * (1 + pc("waste_sec")) * v.p_sec + h * (1 + pc("waste_plate")) * v.p_plate + i * (1 + pc("waste_sec")) * v.p_ang + j * (1 + pc("waste_sec")) * v.p_rhs) / 1000;
+      buyKg += bk; steel += sc;
+    } else studQty = q;
+    return { pos, d, q, u, price: v[pk], inc, bk, sc };
+  });
+  const scrap = -v.scrap * (buyKg - netKg) / 1000;
+  const studs = studQty * 1.03 * v.stud_buy;
+  const importVat = (steel + studs) * pc("vat");
+  const labour = v.w_n * v.w_days * v.w_rate;
+  const lines = [
+    ["Çeliku neto (me humbje)", steel], ["Mbetjet si skrap", scrap], ["Kunjat neto (+3 %)", studs],
+    ["TVSH e importit (çeliku + kunjat)", importVat], ["Prerja me lazer", v.laser], ["Pastrimi me rërë + bojë bazë", v.paint],
+    ["Operacione (tel, gaz, disqe…)", v.ops], ["Certifikimi", v.cert], ["Puna (punëtorë × ditë × çmim)", labour],
+    ["Jigu", v.jig], ["Karrocat + shinat + kontrolli", v.carr],
+  ];
+  const extraSum = (extras || []).reduce((s, e) => s + (Number(e.amount) || 0), 0);
+  const costs = lines.reduce((s, l) => s + l[1], 0) + extraSum;
+  const riskAmt = costs * pc("risk");
+  const money = (costs + riskAmt) * pc("interest") * v.tie / 12;
+  const total = costs + riskAmt + money;
+  const vatAmt = net * pc("vat"), priceVat = net + vatAmt;
+  const profit = priceVat - total;
+  const profitNet = net - (total - importVat * (1 + pc("risk")) * (1 + pc("interest") * v.tie / 12));
+  const cash = steel + studs + importVat + v.laser + v.cert + v.jig + v.carr;
+  return { rows, net, netKg, buyKg, lines, extraSum, costs, riskAmt, money, total, vatAmt, priceVat, profit, profitNet, cash };
+}
+
+/* ---------- STATE + STORAGE ---------- */
+const KEY = "pec_tetris_fab_calc_v1";
+let state = load();
+function load() {
+  try { const s = JSON.parse(localStorage.getItem(KEY)); if (s && s.values) return { values: { ...DEFAULTS, ...s.values }, extras: s.extras || [] }; } catch (e) {}
+  return { values: { ...DEFAULTS }, extras: [{ name: "Kosto shtesë (shembull – ndryshojeni)", amount: 0 }] };
+}
+function save() {
+  try { localStorage.setItem(KEY, JSON.stringify(state)); document.getElementById("saved").textContent = "Ruajtur në këtë shfletues · " + new Date().toLocaleTimeString("sq-AL"); }
+  catch (e) { document.getElementById("saved").textContent = "Kujdes: shfletuesi nuk lejon ruajtjen – përdorni 'Ruaj skedarin'"; }
+}
+
+/* ---------- RENDER ---------- */
+const eur = x => (x < 0 ? "−" : "") + Math.abs(Math.round(x)).toLocaleString("de-DE") + " €";
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+function renderInputs() {
+  let h = "";
+  INPUTS.forEach(r => {
+    if (r.length === 1) { h += (h ? "</table>" : "") + `<h3>${esc(r[0])}</h3><table>`; return; }
+    const [k, label, , unit, src] = r;
+    h += `<tr><td>${esc(label)}${PAIR.includes(k) ? " – gjithsej" : ""}</td><td class="v"><input type="number" inputmode="decimal" step="any" data-k="${k}" value="${state.values[k]}"></td>` +
+         `<td class="u">${unit === "%" ? "%" : esc(unit)}</td><td><span class="tag ${src === "SUPOZIM" ? "a" : "d"}">${esc(src)}</span></td></tr>`;
+    if (PAIR.includes(k))
+      h += `<tr><td class="note">&nbsp;&nbsp;&nbsp;ose për kg çelik neto (${Math.round(NETKG).toLocaleString("de-DE")} kg) – shkruani njërën, tjetra llogaritet</td>` +
+           `<td class="v"><input type="number" inputmode="decimal" step="any" data-pk="${k}" value="${perKg(k)}"></td><td class="u">€/kg</td><td></td></tr>`;
+  });
+  document.getElementById("inputs").innerHTML = h + "</table>";
+  document.querySelectorAll("#inputs input[data-k]").forEach(el => el.addEventListener("input", () => {
+    const n = parseFloat(el.value); state.values[el.dataset.k] = isNaN(n) ? 0 : n;
+    const pk = document.querySelector(`#inputs input[data-pk="${el.dataset.k}"]`); if (pk) pk.value = perKg(el.dataset.k);
+    save(); renderOut();
+  }));
+  document.querySelectorAll("#inputs input[data-pk]").forEach(el => el.addEventListener("input", () => {
+    const n = parseFloat(el.value), k = el.dataset.pk;
+    state.values[k] = Math.round((isNaN(n) ? 0 : n) * NETKG * 100) / 100;
+    document.querySelector(`#inputs input[data-k="${k}"]`).value = state.values[k];
+    save(); renderOut();
+  }));
+}
+function perKg(k) { return Math.round(state.values[k] / NETKG * 10000) / 10000; }
+function renderOut() {
+  const r = calc(state.values, state.extras);
+  document.getElementById("barProfit").textContent = eur(r.profit);
+  document.getElementById("barNet").textContent = "pa TVSH: " + eur(r.profitNet);
+  document.getElementById("res").innerHTML = [
+    ["Çmimi neto (LV × çmimet)", r.net], ["TVSH", r.vatAmt], ["ÇMIMI ME TVSH", r.priceVat, "hl"],
+    ["Kostot (tabela më poshtë)", r.costs], ["Rezerva për rrezik", r.riskAmt], ["Kostoja e parasë", r.money],
+    ["KOSTO GJITHSEJ", r.total, "cost"], ["FITIMI (me TVSH)", r.profit, "hl big"],
+    ["Fitimi në % të çmimit me TVSH", null, "", (r.profit / r.priceVat * 100).toFixed(1) + " %"],
+    ["Fitimi pa TVSH (vetëm informacion)", r.profitNet], ["Ton çelik për blerje", null, "", (r.buyKg / 1000).toLocaleString("de-DE", { maximumFractionDigits: 1 }) + " t"],
+    ["Para të nevojshme para pagesës së parë (përafërsisht)", r.cash],
+  ].map(([l, x, c, t]) => `<tr class="${c || ""}"><td>${esc(l)}</td><td class="v">${t || eur(x)}</td></tr>`).join("");
+  let h = r.lines.map(([l, x]) => `<tr><td>${esc(l)}</td><td class="v">${eur(x)}</td><td class="s"></td></tr>`).join("");
+  h += state.extras.map((e, i) => `<tr><td><input class="name" type="text" data-i="${i}" data-f="name" value="${esc(e.name)}"></td>` +
+       `<td class="v"><input type="number" inputmode="decimal" step="any" data-i="${i}" data-f="amount" value="${e.amount}"></td>` +
+       `<td class="s"><button class="del" data-del="${i}" title="Fshi">✕</button></td></tr>`).join("");
+  h += `<tr class="tot"><td>Gjithsej kostot</td><td class="v">${eur(r.costs)}</td><td></td></tr>`;
+  const ct = document.getElementById("costs");
+  const focus = document.activeElement && document.activeElement.closest("#costs") ? [document.activeElement.dataset.i, document.activeElement.dataset.f, document.activeElement.selectionStart] : null;
+  ct.innerHTML = h;
+  ct.querySelectorAll("input").forEach(el => el.addEventListener("input", () => {
+    const e = state.extras[el.dataset.i];
+    if (el.dataset.f === "name") e.name = el.value; else { const n = parseFloat(el.value); e.amount = isNaN(n) ? 0 : n; }
+    save(); renderOut();
+  }));
+  ct.querySelectorAll("[data-del]").forEach(b => b.addEventListener("click", () => {
+    if (!confirm("Të fshihet kjo kosto?")) return;
+    state.extras.splice(+b.dataset.del, 1); save(); renderOut();
+  }));
+  if (focus) { const el = ct.querySelector(`input[data-i="${focus[0]}"][data-f="${focus[1]}"]`); if (el) { el.focus(); try { el.setSelectionRange(focus[2], focus[2]); } catch (e) {} } }
+  document.getElementById("pos").innerHTML = "<tr><th>Poz.</th><th>Përshkrimi</th><th class='v'>Sasia LV</th><th>Njësia</th><th class='v'>Çmimi</th><th class='v'>Të ardhura neto</th><th class='v'>Çelik për blerje</th><th class='v'>Kosto çeliku neto</th></tr>" +
+    r.rows.map(p => `<tr><td>${p.pos}</td><td>${esc(p.d)}</td><td class="v">${p.q.toLocaleString("de-DE", { minimumFractionDigits: 2 })}</td><td>${p.u}</td><td class="v">${p.price.toFixed(2)}</td>` +
+      `<td class="v">${eur(p.inc)}</td><td class="v">${p.bk == null ? "" : Math.round(p.bk).toLocaleString("de-DE") + " kg"}</td><td class="v">${p.sc == null ? "" : eur(p.sc)}</td></tr>`).join("") +
+    `<tr class="tot"><td></td><td>GJITHSEJ</td><td class="v">${Math.round(r.netKg).toLocaleString("de-DE")}</td><td>kg</td><td></td><td class="v">${eur(r.net)}</td>` +
+    `<td class="v">${Math.round(r.buyKg).toLocaleString("de-DE")} kg</td><td class="v">${eur(r.lines[0][1])}</td></tr>`;
+}
+
+/* ---------- BUTTONS ---------- */
+document.getElementById("bAdd").onclick = () => { state.extras.push({ name: "Kosto e re", amount: 0 }); save(); renderOut(); };
+document.getElementById("bPrint").onclick = () => window.print();
+document.getElementById("bReset").onclick = () => {
+  if (!confirm("Të kthehen të gjithë numrat si në fillim? Kostot shtesë fshihen.")) return;
+  state = { values: { ...DEFAULTS }, extras: [] }; save(); renderInputs(); renderOut();
+};
+document.getElementById("bSave").onclick = () => {
+  const blob = new Blob([JSON.stringify({ app: KEY, saved: new Date().toISOString(), ...state }, null, 2)], { type: "application/json" });
+  const a = document.createElement("a"); a.href = URL.createObjectURL(blob);
+  a.download = "Kalkulimi_PEC_Tetris_" + new Date().toISOString().slice(0, 10) + ".json"; a.click(); URL.revokeObjectURL(a.href);
+};
+document.getElementById("bOpen").onclick = () => document.getElementById("file").click();
+document.getElementById("file").onchange = ev => {
+  const f = ev.target.files[0]; if (!f) return;
+  f.text().then(t => {
+    const s = JSON.parse(t);
+    if (!s.values) throw new Error();
+    const vals = {}; for (const k in DEFAULTS) vals[k] = typeof s.values[k] === "number" ? s.values[k] : DEFAULTS[k];
+    state = { values: vals, extras: (s.extras || []).map(e => ({ name: String(e.name || ""), amount: Number(e.amount) || 0 })) };
+    save(); renderInputs(); renderOut();
+  }).catch(() => alert("Ky skedar nuk është një kalkulim i ruajtur."));
+  ev.target.value = "";
+};
+renderInputs(); renderOut();
+</script>
+</body>
+</html>
