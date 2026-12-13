@@ -138,7 +138,7 @@ const INPUTS = [  // key, label, default, unit, source; unit "%" = entered as pe
   ["price_cons", "Çmimi për konzolat 6.1.13", 2.30, "€/kg", "MARRËVESHJE"],
   ["price_stud", "Çmimi për kunj 6.1.7", 3.00, "€/copë", "MARRËVESHJE"],
   ["vat", "TVSH", 18, "%", "SUPOZIM"],
-  ["Çeliku (neto, pa TVSH, në punëtori, me certifikatë 3.1)"],
+  ["Çeliku (çmimi pa TVSH – TVSH shtohet vetë në kosto, në punëtori, me certifikatë 3.1)"],
   ["p_sec", "Profile HEB / HEM S355", 950, "€/t", "SUPOZIM"],
   ["p_plate", "Llamarina 20–25 mm", 900, "€/t", "SUPOZIM"],
   ["p_ang", "Këndore L 250×250×20", 1000, "€/t", "SUPOZIM"],
@@ -146,7 +146,7 @@ const INPUTS = [  // key, label, default, unit, source; unit "%" = entered as pe
   ["waste_sec", "Humbja te profilet / këndoret / tubat", 8, "%", "SUPOZIM"],
   ["waste_plate", "Humbja te llamarinat", 10, "%", "SUPOZIM"],
   ["scrap", "Vlera e mbetjeve (skrap)", 250, "€/t", "SUPOZIM"],
-  ["stud_buy", "Kunj Ø19×125 me unazë qeramike (neto)", 0.45, "€/copë", "SUPOZIM"],
+  ["stud_buy", "Kunj Ø19×125 me unazë qeramike (pa TVSH)", 0.45, "€/copë", "SUPOZIM"],
   ["Shuma fikse për gjithë projektin"],
   ["laser", "Prerja me lazer", 8000, "€", "SUPOZIM"],
   ["paint", "Pastrimi me rërë SA 2½ + bojë bazë 80 µm", 40000, "€", "SUPOZIM"],
@@ -186,11 +186,11 @@ function calc(v, extras) {
   });
   const scrap = -v.scrap * (buyKg - netKg) / 1000;
   const studs = studQty * 1.03 * v.stud_buy;
-  const importVat = (steel + studs) * pc("vat");
+  const steelVat = steel * pc("vat"), studVat = studs * pc("vat"), importVat = steelVat + studVat;
   const labour = v.w_n * v.w_days * v.w_rate;
   const lines = [
-    ["Çeliku neto (me humbje)", steel], ["Mbetjet si skrap", scrap], ["Kunjat neto (+3 %)", studs],
-    ["TVSH e importit (çeliku + kunjat)", importVat], ["Prerja me lazer", v.laser], ["Pastrimi me rërë + bojë bazë", v.paint],
+    ["Çeliku me TVSH (me humbje)", steel + steelVat], ["Mbetjet si skrap", scrap], ["Kunjat me TVSH (+3 %)", studs + studVat],
+    ["Prerja me lazer", v.laser], ["Pastrimi me rërë + bojë bazë", v.paint],
     ["Operacione (tel, gaz, disqe…)", v.ops], ["Certifikimi", v.cert], ["Puna (punëtorë × ditë × çmim)", labour],
     ["Jigu", v.jig], ["Karrocat + shinat + kontrolli", v.carr],
   ];
@@ -245,6 +245,7 @@ function renderInputs() {
     save(); renderOut();
   }));
 }
+function v_vat() { return state.values.vat / 100; }
 function perKg(k) { return Math.round(state.values[k] / NETKG * 10000) / 10000; }
 function renderOut() {
   const r = calc(state.values, state.extras);
@@ -276,9 +277,9 @@ function renderOut() {
     state.extras.splice(+b.dataset.del, 1); save(); renderOut();
   }));
   if (focus) { const el = ct.querySelector(`input[data-i="${focus[0]}"][data-f="${focus[1]}"]`); if (el) { el.focus(); try { el.setSelectionRange(focus[2], focus[2]); } catch (e) {} } }
-  document.getElementById("pos").innerHTML = "<tr><th>Poz.</th><th>Përshkrimi</th><th class='v'>Sasia LV</th><th>Njësia</th><th class='v'>Çmimi</th><th class='v'>Të ardhura neto</th><th class='v'>Çelik për blerje</th><th class='v'>Kosto çeliku neto</th></tr>" +
+  document.getElementById("pos").innerHTML = "<tr><th>Poz.</th><th>Përshkrimi</th><th class='v'>Sasia LV</th><th>Njësia</th><th class='v'>Çmimi</th><th class='v'>Të ardhura neto</th><th class='v'>Çelik për blerje</th><th class='v'>Kosto çeliku me TVSH</th></tr>" +
     r.rows.map(p => `<tr><td>${p.pos}</td><td>${esc(p.d)}</td><td class="v">${p.q.toLocaleString("de-DE", { minimumFractionDigits: 2 })}</td><td>${p.u}</td><td class="v">${p.price.toFixed(2)}</td>` +
-      `<td class="v">${eur(p.inc)}</td><td class="v">${p.bk == null ? "" : Math.round(p.bk).toLocaleString("de-DE") + " kg"}</td><td class="v">${p.sc == null ? "" : eur(p.sc)}</td></tr>`).join("") +
+      `<td class="v">${eur(p.inc)}</td><td class="v">${p.bk == null ? "" : Math.round(p.bk).toLocaleString("de-DE") + " kg"}</td><td class="v">${p.sc == null ? "" : eur(p.sc * (1 + v_vat()))}</td></tr>`).join("") +
     `<tr class="tot"><td></td><td>GJITHSEJ</td><td class="v">${Math.round(r.netKg).toLocaleString("de-DE")}</td><td>kg</td><td></td><td class="v">${eur(r.net)}</td>` +
     `<td class="v">${Math.round(r.buyKg).toLocaleString("de-DE")} kg</td><td class="v">${eur(r.lines[0][1])}</td></tr>`;
 }
